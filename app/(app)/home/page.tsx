@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { store } from "@/lib/store";
 import { groups } from "@/lib/groups";
+import { redactForViewer } from "@/lib/access";
 import ContentCard from "@/components/content/ContentCard";
 import TodayCurationCard from "@/components/content/TodayCurationCard";
 import DailyCurate from "@/components/content/DailyCurate";
@@ -18,8 +19,9 @@ function dateJST(iso: string): string {
 export default async function HomePage() {
   const session = await getServerSession(authOptions);
   const group = await groups.getByUserId(session!.user.id);
-  const allSessions = group ? await store.getAll(group.id) : [];
   const userId = session!.user.id;
+  // 未回答トピックの他者回答はクライアントに渡さない
+  const allSessions = (group ? await store.getAll(group.id) : []).map((s) => redactForViewer(s, userId));
   const today = todayJST();
 
   const lastCuratedAt = group ? await store.getLastCuratedAt(group.id) : null;

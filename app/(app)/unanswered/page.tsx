@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { store } from "@/lib/store";
 import { groups } from "@/lib/groups";
+import { redactForViewer } from "@/lib/access";
 import ContentCard from "@/components/content/ContentCard";
 
 export default async function UnansweredPage() {
@@ -9,7 +10,8 @@ export default async function UnansweredPage() {
   const userId = session!.user.id;
 
   const group = await groups.getByUserId(userId);
-  const allSessions = group ? await store.getAll(group.id) : [];
+  // 未回答トピックの他者回答はクライアントに渡さない
+  const allSessions = (group ? await store.getAll(group.id) : []).map((s) => redactForViewer(s, userId));
   const unanswered = allSessions.filter(
     (s) => !s.answers.some((a) => a.memberId === userId)
   );

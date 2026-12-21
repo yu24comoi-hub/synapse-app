@@ -128,6 +128,7 @@ lib/
   memory.ts       # メンバーインタラクション履歴（インメモリ、最大20件/人）
   store.ts        # ContentSession の CRUD（インメモリ Map）
   auth.ts         # NextAuth設定（NEXTAUTH_SECRET を明示渡し）
+  access.ts       # グループ所属チェック / 未回答者向けの回答非表示（redactForViewer）
 
 types/index.ts    # Member / Content / Answer / Feedback / ContentSession
 ```
@@ -138,7 +139,9 @@ types/index.ts    # Member / Content / Answer / Feedback / ContentSession
 - **構成（ファイル・ディレクトリ）を変えた場合は、変えた理由を一言コメントに残す**
 - **Claude APIキーはサーバーサイドのみ**：`app/api/` 内でのみ呼び出す。クライアントコンポーネントに渡さない
 - **ストレージは `lib/store.ts` / `lib/memory.ts` 経由**：将来のRedis移行に備え、直接操作しない
-- **回答前は他メンバーの回答を非表示**：`AnswerInput.tsx` で送信前に他者回答を見せない設計を維持する
+- **回答前は他メンバーの回答を非表示**：画面だけでなくサーバー側でも隠す。コンテンツをクライアントに渡すときは必ず `lib/access.ts` の `redactForViewer()` を通す（未回答者には他者の回答本文・フィードバックを返さない）
+- **コンテンツは所属グループのメンバーだけが扱える**：contentId を受け取るAPIは `getContentForMember()` で所属チェックし、非所属なら 404 を返す
+- **レスポンス後の処理は `after()` を使う**：メール・通知・フィードバック自動生成など。`void promise` だとVercelで途中終了する
 - **コンテンツルートは共通化**：AIキュレーションもメンバー投稿も `content/[contentId]` の同一フローに流す
 - **Next.js 16 の動的ルートパラメータは Promise**：ルートハンドラでは `const { id } = await params` と await が必須。クライアントでは `useParams()` を使う（awaitは不要）
 - **グループIDはプロトタイプ用にハードコード**：`"group-1"` 固定。グループ機能実装時に変更する
