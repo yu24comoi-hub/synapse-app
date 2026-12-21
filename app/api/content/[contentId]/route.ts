@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { store } from "@/lib/store";
-import { getContentForMember, redactForViewer } from "@/lib/access";
 
 export async function GET(
   _req: Request,
@@ -14,12 +13,12 @@ export async function GET(
   }
 
   const { contentId } = await params;
-  const found = await getContentForMember(contentId, session.user.id);
-  if (!found) {
+  const contentSession = await store.get(contentId);
+  if (!contentSession) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  return NextResponse.json(redactForViewer(found.session, session.user.id));
+  return NextResponse.json(contentSession);
 }
 
 export async function DELETE(
@@ -32,11 +31,10 @@ export async function DELETE(
   }
 
   const { contentId } = await params;
-  const found = await getContentForMember(contentId, session.user.id);
-  if (!found) {
+  const contentSession = await store.get(contentId);
+  if (!contentSession) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  const contentSession = found.session;
 
   // 投稿者本人のみ削除可能
   if (
