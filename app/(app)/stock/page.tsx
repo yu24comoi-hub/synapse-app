@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { stock } from "@/lib/stock";
-import { store } from "@/lib/store";
+import { getContentForMember, redactForViewer } from "@/lib/access";
 import ContentCard from "@/components/content/ContentCard";
 
 export default async function StockPage() {
@@ -9,9 +9,12 @@ export default async function StockPage() {
   const userId = session!.user.id;
 
   const stockedIds = await stock.getIds(userId);
+  // 所属グループのコンテンツのみ表示し、未回答のものは他者回答を伏せる
   const sessions = (
-    await Promise.all(stockedIds.map((id) => store.get(id)))
-  ).filter(Boolean) as Awaited<ReturnType<typeof store.get>>[];
+    await Promise.all(stockedIds.map((id) => getContentForMember(id, userId)))
+  )
+    .filter((f): f is NonNullable<typeof f> => f !== null)
+    .map((f) => redactForViewer(f.session, userId));
 
   return (
     <div className="space-y-6">

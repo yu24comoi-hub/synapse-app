@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { store } from "@/lib/store";
 import { generateFeedback } from "@/lib/claude";
+import { getContentForMember, hasAnswered } from "@/lib/access";
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
@@ -15,9 +16,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Missing contentId" }, { status: 400 });
   }
 
-  const contentSession = await store.get(contentId);
-  if (!contentSession) {
+  const found = await getContentForMember(contentId, session.user.id);
+  if (!found) {
     return NextResponse.json({ error: "Content not found" }, { status: 404 });
+  }
+  const contentSession = found.session;
+
+  // 未回答者がフィードバック経由で他者の回答を知ることを防ぐ
+  if (!hasAnswered(contentSession, session.user.id)) {
+    return NextResponse.json({ error: "先に回答してください" }, { status: 403 });
   }
 
   if (contentSession.answers.length === 0) {

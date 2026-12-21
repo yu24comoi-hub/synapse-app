@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { curate } from "@/lib/claude";
@@ -67,12 +67,12 @@ export async function POST() {
   await store.setLastCuratedAt(group.id, content.createdAt);
 
   // グループ全員に通知
-  void notifications.create(
+  after(() => notifications.create(
     group.memberIds,
     "new_curation",
     `新しいトピック「${content.title}」が届きました`,
     content.id
-  );
+  ));
 
   return NextResponse.json({ contentId: content.id, content, question: result.question });
 }
