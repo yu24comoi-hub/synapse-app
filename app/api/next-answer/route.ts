@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { store } from "@/lib/store";
-import { getContentForMember, hasAnswered } from "@/lib/access";
 import type { Answer } from "@/types";
 
 export async function POST(req: Request) {
@@ -14,12 +13,6 @@ export async function POST(req: Request) {
   const { contentId, text } = await req.json();
   if (!contentId || !text) {
     return NextResponse.json({ error: "Missing fields" }, { status: 400 });
-  }
-
-  const found = await getContentForMember(contentId, session.user.id);
-  if (!found) return NextResponse.json({ error: "Content not found" }, { status: 404 });
-  if (!hasAnswered(found.session, session.user.id)) {
-    return NextResponse.json({ error: "先に回答してください" }, { status: 403 });
   }
 
   const answer: Answer = {
